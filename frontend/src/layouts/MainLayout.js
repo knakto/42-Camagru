@@ -1,10 +1,10 @@
 export default function MainLayout(){
   return `
-    <section id="root" class="w-screen h-screen overflow-hidden bg-black flex flex-col-reverse xl:flex-row">
+    <section id="root" class="w-screen h-screen overflow-hidden bg-black flex flex-row">
 
-      <section id="sidebar" class="h-16 w-full xl:h-screen bg-white
-      flex-shrink-0 xl:w-100 border-t-2 xl:border-t-0 xl:border-r-2 border-gray-200 z-[10]
-      flex flex-col">
+      <section id="sidebar" class="xl:h-screen bg-white
+      flex-shrink-0 border-t-2 xl:border-t-0 xl:border-r-2 border-gray-200 z-[10]
+      flex flex-col w-100">
 
       </section>
 
@@ -18,7 +18,7 @@ export default function MainLayout(){
 
         </main>
 
-        <footer id="footer" class="w-full h-16 flex-shrink-0 bg-white border-t border-gray-200 invisible md:visible">
+        <footer id="footer" class="w-full h-16 flex-shrink-0 bg-white border-t border-gray-200 hidden md:flex">
           <div class="h-full w-full flex justify-end px-6 items-center">
             <p class="text-xs font-medium text-gray-400 tracking-wide">
               &copy; 2026 Camagru <span class="mx-1">·</span> 42

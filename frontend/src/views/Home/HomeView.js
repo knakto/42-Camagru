@@ -1,5 +1,7 @@
 import services from "../../services/IndexServices";
-import { Sidebar, Navbar, Content } from "./HomePage";
+import { FeedContent } from "./components/FeedContent";
+import { MainSidebar } from "./components/MainSidebar";
+import { Navbar } from "./components/Navbar";
 
 export default class HomeView
 {
@@ -14,8 +16,8 @@ export default class HomeView
     const sidebar = document.querySelector("#sidebar");
     const nav = document.querySelector("#navbar");
 
-    content.innerHTML = Content();
-    sidebar.innerHTML = Sidebar();
+    content.innerHTML = FeedContent();
+    sidebar.innerHTML = MainSidebar();
     nav.innerHTML = Navbar();
   }
 }

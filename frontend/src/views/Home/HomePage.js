@@ -3,19 +3,19 @@ export function Sidebar(){
   return `
     <aside class="w-full h-full bg-white flex flex-col p-6">
 
-      <div class="hidden xl:flex items-center justify-between mb-10">
+      <div class="hidden xl:flex items-center mb-10">
+        <button id="close-sidebar" class="w-9 h-9 rounded-lg hover:bg-gray-100 flex items-center justify-center">
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/>
+          </svg>
+        </button>
+
         <div class="flex items-center gap-3">
           <div class="w-10 h-10 bg-black rounded-xl flex items-center justify-center text-white font-bold">
             C
           </div>
           <span class="text-xl font-bold text-gray-900">Camagru</span>
         </div>
-
-        <button class="w-9 h-9 rounded-lg hover:bg-gray-100 flex items-center justify-center">
-          <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/>
-          </svg>
-        </button>
       </div>
 
       <div class="flex flex-col gap-2">
