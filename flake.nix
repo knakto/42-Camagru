@@ -9,6 +9,7 @@
     let
       system = "x86_64-linux";
       pkgs = nixpkgs.legacyPackages.${system};
+
       myPhp = pkgs.php.buildEnv {
         extensions = ({ enabled, all }: enabled ++ (with all; [
           pdo
@@ -19,13 +20,19 @@
       };
     in
     {
-      packages.${system}.default = pkgs.buildEnv {
-        name = "camagru-env";
-        paths = with pkgs; [
+      packages.${system}.default = pkgs.mkShell {
+        packages = with pkgs; [
           myPhp
-            nodejs_22
-            git
+          nodejs_22
+          git
         ];
+
+        HOME = "/home/knakto";
+        shellHook = ''
+          echo "PHP: $(which php)"
+          php -v
+          '';
       };
     };
 }
+

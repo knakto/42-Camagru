@@ -1,5 +1,6 @@
 .nvimlog
 default.nix
-.env
+.env*
 **/.env
+.direnv
 backend/database
