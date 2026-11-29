@@ -1,6 +1,7 @@
 <?php declare(strict_types=1); namespace user;
 
 use database\Query;
+use http\Http;
 use Exception;
 
 // link stack overflow `https://stackoverflow.com/questions/2040240/php-function-to-generate-v4-uuid`
@@ -77,10 +78,16 @@ function dbAddUser(string $username, string $email, string $password,string $tok
       if (str_contains($mysqlErrorMessage, 'username')) {
         $message = "Username already exists";
       }
-      response(409, ["message" => $message]);
+      Http::res(409)
+        ->success(false)
+        ->message($message)
+        ->send();
     }
     else
-      response(500, ["message", $e->getMessage()]);
+      Http::res(500)
+        ->success(false)
+        ->message($e->getMessage())
+        ->send();
   }
 }
 
@@ -97,7 +104,12 @@ function dbFindUserByEmail(string $email, array $fields): array
     if (!empty($res))
       $res = array_first($res);
     return $res;
-  }catch(Exception $e) { response(500, $e->getMessage()); }
+  }catch(Exception $e) { 
+    Http::res(500)
+      ->success(false)
+      ->message($e->getMessage())
+      ->send();
+  }
 }
 
 //["user_id", "token_expired_at"],
@@ -122,7 +134,12 @@ function dbFindUserByToken(string $token, $type, array $fields, array $where = [
     if (!empty($res))
       $res = array_first($res);
     return $res;
-  }catch(Exception $e) { response(500, $e->getMessage()); }
+  }catch(Exception $e) { 
+    Http::res(500)
+      ->success(false)
+      ->message($e->getMessage())
+      ->send();
+  }
 }
 
 function dbFindUserById(string $id, array $fields, array $where = [], array $join = []): array
@@ -144,7 +161,12 @@ function dbFindUserById(string $id, array $fields, array $where = [], array $joi
     if (!empty($res))
       $res = array_first($res);
     return $res;
-  }catch(Exception $e) { response(500, $e->getMessage()); }
+  }catch(Exception $e) { 
+    Http::res(500)
+      ->success(false)
+      ->message($e->getMessage())
+      ->send();
+  }
 }
 
 function dbFindUserByName(string $name, array $fields, array $where = [], array $join = []): array
@@ -166,7 +188,12 @@ function dbFindUserByName(string $name, array $fields, array $where = [], array 
     if (!empty($res))
       $res = array_first($res);
     return $res;
-  }catch(Exception $e) { response(500, $e->getMessage()); }
+  }catch(Exception $e) { 
+    Http::res(500)
+      ->success(false)
+      ->message($e->getMessage())
+      ->send();
+  }
 }
 
 function dbUpdateUser(string $user_id, array $set):void
@@ -178,5 +205,10 @@ function dbUpdateUser(string $user_id, array $set):void
       "where" => [ "user_id = :id" => ["id" => $user_id]]
     ];
     Query::update($query)->get();
-  }catch(Exception $e) { response(500, $e->getMessage()); }
+  }catch(Exception $e) { 
+    Http::res(500)
+      ->success(false)
+      ->message($e->getMessage())
+      ->send();
+  }
 }

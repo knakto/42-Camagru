@@ -1,6 +1,7 @@
 <?php declare(strict_types=1); namespace user;
 
 use email\SendMail;
+use http\Http;
 require_once __DIR__ . "/UserService.php";
 define("EXPIRE_TIME", "3");
 
@@ -10,55 +11,92 @@ class User {
   {
   }
 
-  /**
-   * @param $_POST['username']
-   * @param $_POST['email']
-   * @param $_POST['password']
-   */
-  public static function register():void {
-    if (!isset($_POST['username']) || !isset($_POST['email']) || !isset($_POST['password']))
-      response(400, ["status" => "failed", "error" => "Bad request"]);
+  private static function badRequest():void
+  {
+    Http::res(400)
+      ->success(false)
+      ->message("Invalid paramiter")
+      ->send();
+  }
 
-    $username = $_POST['username'];
-    $email = $_POST['email'];
-    $password = $_POST['password'];
+  private static function notFound():void
+  {
+    Http::res(404)
+      ->success(false)
+      ->message("Not found")
+      ->send();
+  }
+
+  private static function tokenExpire():void
+  {
+    Http::res(401)
+      ->success(false)
+      ->message("Token expired")
+      ->send();
+  }
+
+  //@param array $data
+  private static function success(string $message, array|null $data = null):void
+  {
+    $response = Http::res(200)
+      ->success(true)
+      ->message($message);
+
+    if ($data !== null)
+      $response->data($data);
+
+    $response->send();
+  }
+
+  //@param $data
+  public static function register($data):void {
+    if ($data === null || !isset($data['username']) || !isset($data['email']) || !isset($data['password']))
+      self::badRequest();
+
+    $username = $data['username'];
+    $email = $data['email'];
+    $password = $data['password'];
 
     $token = uuid();
     dbAddUser($username, $email, $password, $token, EXPIRE_TIME);
     $mail = new SendMail();
     $mail->sendingVerification($email, $token);
-    response(201, ["status" => "created", "message" => "Create user success"]);
+    Http::res(201)
+      ->success(true)
+      ->message("Create user success")
+      ->send();
   }
 
-  /**
-   * @param $_POST['email']
-   * @param $_POST['password']
-   */
-  public static function login():void {
-    $email = $_POST['email'];
-    $password = $_POST['password'];
+  //@param $data
+  public static function login($data):void {
+    if ($data === null || !isset($data['email']) || !isset($data['password']))
+      self::badRequest();
 
-    if (!isset($email) || !isset($password))
-      response(400, ["status" => "failed", "error" => "Bad request"]);
+    $email = $data['email'];
+    $password = $data['password'];
 
     $res = dbFindUserByEmail($email, ["password", "user_id", "status"]);
     if (!isset($res['password']))
-      response(401, ["message" => "Wrong email or password"]);
+      Http::res(401)
+        ->success(true)
+        ->message("Wrong email or password")
+        ->send();
     if (!password_verify($password, $res['password']))
-      response(401, ["message" => "Wrong email or password"]);
+      Http::res(401)
+        ->success(true)
+        ->message("Wrong email or password")
+        ->send();
     if ($res['status'] != 'active')
     {
       $_SESSION['email'] = $email;
       $_SESSION['password'] = $password;
-      session_write_close();
-      response(200, ["message" => "Login succeed but accout status pending", "status" => "pending"]);
+      self::success("Accout status pending", ["status" => "pending"]);
     }
 
     $_SESSION['email'] = $email;
     $_SESSION['password'] = $password;
     $_SESSION['user_id'] = $res['user_id'];
-    session_write_close();
-    response(200, ["message" => "Login success", "status" => "success"]);
+    self::success("Login success", ["status" => "success", "session" => session_id()]);
   }
 
   /**
@@ -76,37 +114,39 @@ class User {
       if (!empty($res))
       {
         if ($res['status'] == "active")
-          response(200, ["status" => "succeed", "message" => "Already verify"]);
+          self::success("Already verify", ["status" => "success"]);
       }
-      response(401, ["status" => "failed", "message" => "Token expired"]);
+      self::tokenExpire();
     }
     dbUpdateUser($res['user_id'], ["status" => "active"]);
-    response(200, ["status" => "succeed", "message" => "Verify success"]);
+    self::success("Verify success");
   }
 
-  /**
-   * @param $_POST['email']
-   * @param $_POST['password']
-   */
   public static function resetVerifyToken():void {
     $email = $_SESSION["email"];
     $password = $_SESSION["password"];
 
     if (!isset($email) || !isset($password))
-      response(400, ["status" => "failed", "error" => "Bad request"]);
+      self::badRequest();
 
     $res = dbFindUserByEmail($email, ["password", "user_id"]);
     if (!isset($res['password']))
-      response(200, ["status" => "failed"]);
+      Http::res(401)
+        ->success(true)
+        ->message("Authentication require")
+        ->send();
     if (!password_verify($password, $res['password']))
-      response(200, ["status" => "failed", "password" => $password, "email" => $email, "res" => $res]);
+      Http::res(401)
+        ->success(true)
+        ->message("Authentication require")
+        ->send();
 
     $token = uuid();
     $expired_time = date('Y-m-d H:i:s', strtotime("+".EXPIRE_TIME." minutes"));
     dbUpdateUser($res['user_id'], ["verify_token" => $token, "token_expired_at" => $expired_time]);
     $mail = new SendMail();
     $mail->sendingVerification($email, $token);
-    response(200, ["status" => "success"]);
+    self::success("Reset verification success");
   }
 
   /**
@@ -114,7 +154,7 @@ class User {
    */
   public static function logout(): void {
     session_destroy();
-    response(200, ["status" => "success"]);
+    self::success("Logout success");
   }
 
   public static function getSelf():void
@@ -125,47 +165,49 @@ class User {
     $user_id = $_SESSION['user_id'] ?? "";
     $res = dbFindUserById($user_id, $fields, $where, $join);
     if (empty($res))
-      response(404, ["status" => "failed", "message" => "Not found"]);
-    response(200, ["status" => "success", "data" => $res]);
+      self::notFound();
+    self::success("Get user data success", $res);
   }
 
   public static function getUser(string $username = ""):void
   {
     if (empty($username))
-      response(400, ["status" => "failed", "error" => "Bad request"]);
+      self::badRequest();
     $fields = ["username"];
     $where = ["status = :status" => ["status" => 'active']];
     $res = dbFindUserByName($username, $fields, $where);
     if (empty($res))
-      response(400, ["status" => "failed", "error" => "Bad request"]);
-    response(200, ["status" => "success", "data" => $res]);
+      self::notFound();
+    self::success("Get self data success", $res);
   }
 
-  public static function resetRequest():void
+  //@param $data
+  public static function resetRequest($data):void
   {
-    if (!isset($_POST['email']))
-      response(400, ["status" => "failed", "error" => "Bad request"]);
+    if (!isset($data['email']))
+      self::badRequest();
 
-    $email = $_POST["email"];
+    $email = $data["email"];
     $res = dbFindUserByEmail($email, ["user_id"]);
     if (empty($res))
-      response(404, ["status" => "failed", "message" => "Not found"]);
+      self::notFound();
 
     $token = uuid();
     $expired_time = date('Y-m-d H:i:s', strtotime("+".EXPIRE_TIME." minutes"));
     $res = dbUpdateUser($res['user_id'], ["reset_token" => $token, "reset_expired_at" => $expired_time]);
     $mail = new SendMail();
     $mail->sendingResetPassword($email, $token);
-    response(200, ["status" => "success", "message" => "Sending request password token"]);
+    self::success("Sending request password token");
   }
 
-  public static function resetPassword():void
+  //@param $data
+  public static function resetPassword($data):void
   {
-    if (!isset($_POST['reset_token']) || !isset($_POST['new_password']))
-      response(400, ["status" => "failed", "error" => "Bad request"]);
+    if (!isset($data['reset_token']) || !isset($data['new_password']))
+      self::badRequest();
 
-    $token = $_POST['reset_token'];
-    $password = $_POST['new_password'];
+    $token = $data['reset_token'];
+    $password = $data['new_password'];
     $current_time = date('Y-m-d H:i:s');
 
     $res = dbFindUserByToken($token, "reset", ["user_id"],
@@ -174,21 +216,22 @@ class User {
     {
       $check = dbFindUserByToken($token, "reset", ["user_id"]);
       if (empty($check))
-        response(404, ["status" => "failed", "message" => "User not found"]);
-      response(401, ["status" => "failed", "message" => "Token expired"]);
+        self::notFound();
+      self::tokenExpire();
     }
 
 
     dbUpdateUser($res['user_id'], ["password" => password_hash($password, PASSWORD_DEFAULT), "reset_token" => uuid()]);
-    response(200, ["status" => "success", "message" => "Reset password success"]);
+    self::success("Reset password success");
   }
 
-  public static function resetExpireCheck():void
+  //@param $data
+  public static function resetExpireCheck($data):void
   {
-    if (!isset($_POST['reset_token']))
-      response(400, ["status" => "failed", "error" => "Bad request"]);
+    if (!isset($data['reset_token']))
+      self::badRequest();
 
-    $token = $_POST['reset_token'];
+    $token = $data['reset_token'];
     $current_time = date('Y-m-d H:i:s');
 
     $res = dbFindUserByToken($token, "reset", ["user_id"],
@@ -197,9 +240,9 @@ class User {
     {
       $check = dbFindUserByToken($token, "reset", ["user_id"]);
       if (empty($check))
-        response(404, ["status" => "failed", "message" => "User not found"]);
-      response(401, ["status" => "failed", "message" => "Token expired"]);
+        self::notFound();
+      self::tokenExpire();
     }
-    response(200, ["status" => "success", "message" => "Token still usable"]);
+    self::success("Valid reset token");
   }
 }
