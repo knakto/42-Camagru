@@ -25,8 +25,6 @@ services:
       - camagru
     expose:
       - 3306
-    ports:
-      - "3306:3306"
     healthcheck:
       test: ["CMD", "/healthcheck.sh"]
       interval: 10s
@@ -64,7 +62,7 @@ services:
     networks:
       - camagru
     ports:
-      - "8443:8443"
+      - "8443:80"
 
   swagger:
     image: docker.swagger.io/swaggerapi/swagger-ui
@@ -85,8 +83,6 @@ services:
       - camagru
     expose:
       - 8025
-    ports:
-      - "8025:8025"
 
 networks:
   camagru:

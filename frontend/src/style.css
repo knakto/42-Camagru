@@ -1128,11 +1128,6 @@
     transition-timing-function: var(--tw-ease, var(--default-transition-timing-function));
     transition-duration: var(--tw-duration, var(--default-transition-duration));
   }
-  .transition-all {
-    transition-property: all;
-    transition-timing-function: var(--tw-ease, var(--default-transition-timing-function));
-    transition-duration: var(--tw-duration, var(--default-transition-duration));
-  }
   .transition-colors {
     transition-property: color, background-color, border-color, outline-color, text-decoration-color, fill, stroke, --tw-gradient-from, --tw-gradient-via, --tw-gradient-to;
     transition-timing-function: var(--tw-ease, var(--default-transition-timing-function));
@@ -1359,12 +1354,6 @@
     .xl\:w-1\/2 {
       width: calc(1 / 2 * 100%);
     }
-    .xl\:w-64 {
-      width: calc(var(--spacing) * 64);
-    }
-    .xl\:w-100 {
-      width: calc(var(--spacing) * 100);
-    }
     .xl\:w-300 {
       width: calc(var(--spacing) * 300);
     }
@@ -1373,9 +1362,6 @@
     }
     .xl\:grid-cols-\[minmax\(0\,1fr\)_280px\] {
       grid-template-columns: minmax(0,1fr) 280px;
-    }
-    .xl\:flex-row {
-      flex-direction: row;
     }
     .xl\:border-t-0 {
       border-top-style: var(--tw-border-style);

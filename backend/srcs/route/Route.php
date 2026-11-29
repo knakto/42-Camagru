@@ -96,7 +96,7 @@ class Route {
   {
     if (isset($_SESSION['user_id']))
       response(200, ["status" => "authen"]);
-    response(401);
+    response(401, ["message" => "Invalid request"]);
   }
 
   public static function startRoute():void

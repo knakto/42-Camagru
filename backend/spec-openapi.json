@@ -1,50 +1,146 @@
-openapi: 3.0.3
+openapi: 3.2.0
+
 info:
-  title: Simple User API
-  description: A basic API example to get started with Swagger.
+  title: User Authentication API
+  description: API for user authentication, registration, verification and password management.
   version: 1.0.0
 
 servers:
   - url: http://localhost:8443/api/v1
     description: Local development server
 
+tags:
+  - name: System
+    description: System health and authentication status
+  - name: Authentication
+    description: User authentication
+  - name: User
+    description: User information
+  - name: Verification
+    description: Email verification
+  - name: Password
+    description: Password reset management
+
 paths:
-  /users:
+  /health:
     get:
-      summary: Get all users
+      tags: [System]
+      summary: Check API health
       responses:
         '200':
-          description: A list of users
+          description: API is healthy
           content:
             application/json:
               schema:
-                type: array
-                items:
-                  $ref: '#/components/schemas/User'
+                type: object
+                properties:
+                  status:
+                    type: string
+                    example: healthy
+
+  /is-auth:
+    get:
+      tags: [System]
+      summary: Check authentication status
+      description: Requires an authenticated session.
+      security:
+        - SessionAuth: []
+      responses:
+        '200':
+          description: User is authenticated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthStatus'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /register:
     post:
-      summary: Create a new user
+      tags: [Authentication]
+      summary: Register a new user
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/RegisterRequest'
+      responses:
+        '200':
+          description: Registration result
+        '400':
+          $ref: '#/components/responses/BadRequest'
+
+  /login:
+    post:
+      tags: [Authentication]
+      summary: Log in
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/LoginRequest'
+      responses:
+        '200':
+          description: Login result
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /logout:
+    post:
+      tags: [Authentication]
+      summary: Log out
+      description: Requires an authenticated session.
+      security:
+        - SessionAuth: []
+      responses:
+        '200':
+          description: Logout result
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /verify-token:
+    get:
+      tags: [Verification]
+      summary: Verify email verification token
+      parameters:
+        - name: token
+          in: query
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Token verification result
+        '400':
+          $ref: '#/components/responses/BadRequest'
+
+  /reset-token:
+    post:
+      tags: [Verification]
+      summary: Reset email verification token
       requestBody:
         required: true
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/NewUser'
-      responses:
-        '201':
-          description: User created successfully
-
-  /users/{id}:
-    get:
-      summary: Get a user by ID
-      parameters:
-        - name: id
-          in: path
-          required: true
-          schema:
-            type: integer
+              $ref: '#/components/schemas/EmailRequest'
       responses:
         '200':
-          description: User details
+          description: Token reset result
+        '400':
+          $ref: '#/components/responses/BadRequest'
+
+  /user:
+    get:
+      tags: [User]
+      summary: Get current user
+      responses:
+        '200':
+          description: Current user information
           content:
             application/json:
               schema:
@@ -52,8 +148,97 @@ paths:
         '404':
           description: User not found
 
+  /user/{name}:
+    get:
+      tags: [User]
+      summary: Get user by name
+      parameters:
+        - name: name
+          in: path
+          required: true
+          description: Username containing letters, numbers, hyphens or underscores.
+          schema:
+            type: string
+            pattern: '^[a-zA-Z0-9_-]+$'
+      responses:
+        '200':
+          description: User information
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+        '404':
+          description: User not found
+
+  /reset-request:
+    post:
+      tags: [Password]
+      summary: Request password reset
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EmailRequest'
+      responses:
+        '200':
+          description: Password reset request result
+        '400':
+          $ref: '#/components/responses/BadRequest'
+
+  /reset-expire:
+    post:
+      tags: [Password]
+      summary: Check password reset expiration
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TokenRequest'
+      responses:
+        '200':
+          description: Token expiration check result
+        '400':
+          $ref: '#/components/responses/BadRequest'
+
+  /reset:
+    post:
+      tags: [Password]
+      summary: Reset password
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ResetPasswordRequest'
+      responses:
+        '200':
+          description: Password reset result
+        '400':
+          $ref: '#/components/responses/BadRequest'
+
 components:
+  securitySchemes:
+    SessionAuth:
+      type: apiKey
+      in: cookie
+      name: PHPSESSID
+
   schemas:
+    AuthStatus:
+      type: object
+      properties:
+        status:
+          type: string
+          example: authen
+    Error:
+      type: object
+      properties:
+        message:
+          type: string
+          example: Invalid request
+
     User:
       type: object
       properties:
@@ -62,13 +247,95 @@ components:
           example: 1
         name:
           type: string
-          example: John Doe
-    NewUser:
+          example: johndoe
+
+    RegisterRequest:
       type: object
       required:
-        - name
+        - username
+        - email
+        - password
       properties:
-        name:
+        username:
           type: string
-          example: Jane Doe
+          example: johndoe
+        email:
+          type: string
+          format: email
+          example: john@example.com
+        password:
+          type: string
+          format: password
+          example: Password123
+
+
+    LoginRequest:
+      type: object
+      required:
+        - email
+        - password
+      properties:
+        email:
+          type: string
+          format: email
+          example: john@example.com
+        password:
+          type: string
+          format: password
+          example: Password123
+
+    EmailRequest:
+      type: object
+      required:
+        - email
+      properties:
+        email:
+          type: string
+          format: email
+          example: john@example.com
+
+    TokenRequest:
+      type: object
+      required:
+        - token
+      properties:
+        token:
+          type: string
+          example: reset-token-here
+
+    ResetPasswordRequest:
+      type: object
+      required:
+        - token
+        - password
+      properties:
+        token:
+          type: string
+          example: reset-token-here
+        password:
+          type: string
+          format: password
+          example: NewPassword123
+
+  responses:
+    BadRequest:
+      description: Bad request
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+
+    Unauthorized:
+      description: Authentication required
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+
+    Error:
+      type: object
+      properties:
+        message:
+          type: string
+          example: Invalid request
 
