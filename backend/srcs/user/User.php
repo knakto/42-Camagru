@@ -143,7 +143,7 @@ class User {
 
     $token = uuid();
     $expired_time = date('Y-m-d H:i:s', strtotime("+".EXPIRE_TIME." minutes"));
-    dbUpdateUser($res['user_id'], ["verify_token" => $token, "token_expired_at" => $expired_time]);
+    dbUpdateUser($res['user_id'], ["verify_token" => $token, "verify_expired_at" => $expired_time]);
     $mail = new SendMail();
     $mail->sendingVerification($email, $token);
     self::success("Reset verification success");

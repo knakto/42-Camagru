@@ -18,9 +18,9 @@ export default class LoginModel
     let res;
     try{
       res = await services.api.login(new FormData(form));
-      if (res.status == "pending")
+      if (res.data.status == "pending")
         return "pending";
-      else if (res.status == "success")
+      else if (res.data.status == "success")
         return "success";
     }catch(e)
     {

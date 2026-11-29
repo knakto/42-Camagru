@@ -72,10 +72,17 @@ export default class Api {
     return data;
   }
 
-  async login(data)
+  async login(formData)
   {
     try{
-      return await this.post(`/login`, {body:data});
+      const data = Object.fromEntries(formData.entries());
+      return await this.post(`/login`, {
+        header: {
+          "Content-Type": "application/json",
+            "Accept": "application/json"
+        },
+        body:JSON.stringify(data)
+      });
     }catch(e) { throw e; }
   }
 
@@ -86,10 +93,17 @@ export default class Api {
     }catch(e) { throw e; }
   }
 
-  async register(data)
+  async register(formData)
   {
     try{
-      return await this.post(`/register`, {body: data});
+      const data = Object.fromEntries(formData.entries());
+      return await this.post(`/register`, {
+        header: {
+          "Content-Type": "application/json",
+            "Accept": "application/json"
+        },
+        body:JSON.stringify(data)
+      });
     }catch(e) { throw e; }
   }
 
@@ -101,24 +115,45 @@ export default class Api {
     }catch(e) { throw e; }
   }
 
-  async resetRequest(data)
+  async resetRequest(formData)
   {
     try{
-      return await this.post(`/reset-request`, {body: data});
+      const data = Object.fromEntries(formData.entries());
+      return await this.post(`/reset-request`, {
+        header: {
+          "Content-Type": "application/json",
+            "Accept": "application/json"
+        },
+        body:JSON.stringify(data)
+      });
     }catch(e) { throw e; }
   }
 
-  async resetTokenCheck(data)
+  async resetTokenCheck(formData)
   {
     try{
-      return await this.post(`/reset-expire`, {body: data});
+      const data = Object.fromEntries(formData.entries());
+      return await this.post(`/reset-expire`, {
+        header: {
+          "Content-Type": "application/json",
+            "Accept": "application/json"
+        },
+        body:JSON.stringify(data)
+      });
     }catch(e) { throw e; }
   }
 
-  async resetPassword(data)
+  async resetPassword(formData)
   {
     try{
-      return await this.post(`/reset`, {body: data});
+      const data = Object.fromEntries(formData.entries());
+      return await this.post(`/reset`, {
+        header: {
+          "Content-Type": "application/json",
+            "Accept": "application/json"
+        },
+        body:JSON.stringify(data)
+      });
     }catch(e) { throw e; }
   }
 }
