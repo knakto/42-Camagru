@@ -9,8 +9,10 @@ class SendMail
 
   function __construct()
   {
+    $server = getenv("SERVER_URL")?? "localhost";
+    $port = getenv("SERVER_PORT") ?? "8443";
     $this->sender = "camagru.net";
-    $this->verifyUrl = getenv("SERVER_URL").":".getenv("SERVER_PORT");
+    $this->verifyUrl = $server.":".$port;
   }
 
   function sendingVerification(string $receiver, string $token):void
