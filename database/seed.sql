@@ -20,26 +20,24 @@ FROM seq;
 
 -- Insert parent table
 INSERT INTO users (
-    user_id, username, email, password, status, verify_token, verify_expired_at
+    user_id, username, fullname, email, password, status, profile_image
 )
 SELECT
     user_id,
     username,
+    username,
     email,
     '$2y$12$6MYOf1q.lhghqfQum85i0egY9iDeTHHtlXTKvzlOQpHFKkWhgFpCu',
     'active',
-    UUID(),
-    CURRENT_TIMESTAMP
+    '/profile'
 FROM seed_users;
 
 -- Insert child table
-INSERT INTO settings (
-    user_id
-)
-SELECT
-    user_id
+INSERT INTO settings (user_id)
+SELECT user_id
 FROM seed_users;
 
 DROP TEMPORARY TABLE seed_users;
 
 COMMIT;
+

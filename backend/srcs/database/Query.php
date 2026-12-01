@@ -3,7 +3,6 @@
 use Exception;
 use database\Database;
 use PDO;
-use function pcov\waiting;
 
 
 class Query {
@@ -11,7 +10,7 @@ class Query {
   private PDO     $pdo;
   private string  $statement;
   private array   $paramiters;
-  private         $result;
+  private array|null $result;
 
   private const SELECT = "SELECT";
   private const INSERT = "INSERT";
@@ -37,6 +36,10 @@ class Query {
     else
       $stmt->execute();
     $this->result = $stmt->fetchAll();
+    if (!empty($this->result))
+      $this->result = array_first($this->result);
+    else
+      $this->result = null;
   }
 
   /**
@@ -119,6 +122,7 @@ class Query {
     $table = "";
     $fields = "";
     $values = "";
+    $duplicate = "";
     $i = 0;
 
     if (!(isset($query["table"]) && isset($query["set"])))
@@ -156,10 +160,36 @@ class Query {
       }
     }
 
+    if (isset($query["on_duplicate"]))
+    {
+      if (!is_array($query["on_duplicate"]))
+        throw new Exception("Wrong ON DUPLICATE KEY UPDATE type.");
+
+      $last_duplicate = array_key_last($query["on_duplicate"]);
+
+      foreach($query["on_duplicate"] as $key => $value)
+      {
+        if (!is_string($key))
+          throw new Exception("Duplicate update must use string to set fields.");
+
+        $duplicate = "$duplicate `$key` = :$i";
+        $this->paramiters["$i"] = $value;
+        $i++;
+
+        if ($key != $last_duplicate)
+          $duplicate = "$duplicate, ";
+      }
+    }
+
     /* echo "$fields\n"; */
     /* echo "$values\n"; */
     /* echo "$table\n"; */
-    return self::INSERT." INTO `$table`($fields) VALUES($values);";
+    $sql = self::INSERT." INTO `$table`($fields) VALUES($values)";
+
+    if ($duplicate !== "")
+      $sql = "$sql ON DUPLICATE KEY UPDATE $duplicate";
+
+    return "$sql;";
   }
 
   /**
@@ -289,6 +319,7 @@ class Query {
    *  @param `[`
    *  @param `* "table" => ["users"] | "users",`
    *  @param `* "set" => ["field" => "value"]`
+   *  @param `  "on_duplicate" => ["PK1" => "key1", "PK2" => "key2"]`
    *  @param `]`
    */
   public static function insert(array $query):Query{
@@ -318,7 +349,7 @@ class Query {
     return new Query(self::DELETE, $query);
   }
 
-  public function get(): array{
+  public function get(): array|null{
     return $this->result;
   }
 }

@@ -1,16 +1,29 @@
 DROP TABLE IF EXISTS `users`;
 CREATE TABLE `users`(
   `user_id`           CHAR(36)                  NOT NULL UNIQUE PRIMARY KEY,
+  `fullname`          VARCHAR(255)              NOT NULL,
   `username`          VARCHAR(255)              NOT NULL UNIQUE,
   `email`             VARCHAR(255)              NOT NULL UNIQUE,
   `password`          VARCHAR(255)              NOT NULL,
   `status`            ENUM("active", "pending") NOT NULL DEFAULT "pending",
-  `verify_token`      CHAR(36)                  NOT NULL UNIQUE,
-  `verify_expired_at` TIMESTAMP                 NOT NULL,
-  `reset_token`       CHAR(36)                  NULL,
-  `reset_expired_at`  TIMESTAMP                 NULL,
   `created_at`        TIMESTAMP                 NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  `updated_at`        TIMESTAMP                 NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+  `updated_at`        TIMESTAMP                 NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  `profile_image`     VARCHAR(255)              NOT NULL
+);
+
+DROP TABLE IF EXISTS `verify`;
+CREATE TABLE `verify`(
+  `user_id`             CHAR(36)      NOT NULL,
+  `token`               CHAR(36)      NOT NULL UNIQUE,
+  `expired_at`          TIMESTAMP     NOT NULL,
+  `verify_type`         ENUM('email', 'password') NOT NULL,
+
+  PRIMARY KEY (`user_id`, `verify_type`),
+
+  CONSTRAINT `fk_verify_user`
+        FOREIGN KEY (`user_id`) 
+        REFERENCES `users`(`user_id`)
+        ON DELETE CASCADE
 );
 
 DROP TABLE IF EXISTS `settings`;

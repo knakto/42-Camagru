@@ -1,6 +1,6 @@
 <?php 
 require_once __DIR__ . '/../srcs/autoload.php';
 
-use route\Route;
+use router\Router;
 
-Route::startRoute();
+Router::init();

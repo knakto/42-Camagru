@@ -28,7 +28,7 @@ class Http{
   }
 
   //@param array $data
-  public function data(array $data): Http
+  public function data(array|null $data): Http
   {
     $this->data = $data;
     return $this;
@@ -52,16 +52,21 @@ class Http{
     http_response_code($this->status);
     header("Content-Type: application/json; charset=utf-8");
 
-    $response = [
-      "success" => $this->isSuccess,
-      "message" => $this->messageData??"",
-      "data"    => $this->data?:null,
-    ];
+    if ($this->status != 204)
+    {
+      $response = [
+        "success" => $this->isSuccess,
+        "data"    => $this->data?:null,
+      ];
 
-    if ($this->errorData !== null)
-      $response["error"] = $this->errorData;
+      if (!empty($this->messageData))
+        $response["message"] = $this->messageData;
 
-    echo json_encode($response);
+      if ($this->errorData !== null)
+        $response["error"] = $this->errorData;
+
+      echo json_encode($response);
+    }
 
     session_write_close();
     exit;

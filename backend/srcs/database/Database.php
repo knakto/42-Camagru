@@ -35,9 +35,7 @@ class Database {
     try {
       $this->pdo = new PDO($dns, $user, $password, $options);
     } catch (Exception $e){
-      http_response_code(500);
-      $this->showError($e);
-      exit(1);
+      throw $e;
     }
   }
 

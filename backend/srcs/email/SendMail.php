@@ -14,6 +14,15 @@ class SendMail
     $this->verifyUrl = $server;
   }
 
+  static function send(string $receiver, string $token, string $type = 'verify'):void
+  {
+    $mail = new SendMail();
+    if ($type === 'verify')
+      $mail->sendingVerification($receiver, $token);
+    else if ($type === 'reset')
+      $mail->sendingResetPassword($receiver, $token);
+  }
+
   function sendingVerification(string $receiver, string $token):void
   {
     $verifyUrl = "$this->verifyUrl/verify?verify-token=$token";
