@@ -2,30 +2,16 @@
 
 use database\Query;
 use email\SendMail;
-use http\Response;
-use http\ApiException;
-use http\JsonBody;
 use users\Users;
+use http\ResponseHelper;
+use http\RequestHelper;
 
 class EmailVerify
 {
-  //@param array $require
-  //@param array $body
-  function checkbody(array $body, array $require):void
+  function emailVerify():never
   {
-    foreach ($require as $key => $keymap){
-      if (!isset($body[$keymap]))
-        throw new ApiException(400, [
-          'message' => 'Bad request',
-          'error' => "NULL_ARGUMENT"
-        ]);
-    }
-  }
-
-  function emailVerify():Response
-  {
-    $body = JsonBody::get();
-    $this->checkbody($body, ['token']);
+    RequestHelper::checkAllowedBody(['token']);
+    $body = RequestHelper::getJsonBody();
     $time = date('Y-m-d H:i:s');
 
     $result = Query::select([
@@ -35,10 +21,7 @@ class EmailVerify
     ])->get();
 
     if ($result === null)
-      throw new ApiException(400, [
-        'message' => 'Invalid token',
-        'error' => 'WRONG_TOKEN'
-      ]);
+      ResponseHelper::invalidRequest("Invalid token");
 
     $result = Query::select([
       'table' => 'verify',
@@ -51,10 +34,7 @@ class EmailVerify
     ])->get();
 
     if ($result === null)
-      throw new ApiException(410, [
-        'message' => 'Token expired',
-        'error' => 'TOKEN_EXPIRED'
-      ]);
+      ResponseHelper::gone("Token expired");
 
     Query::update([
       'table' => 'users',
@@ -66,13 +46,13 @@ class EmailVerify
       'table' => 'verify',
       'where' => ['user_id = :u and verify_type = :p' => ['u' => $result['user_id'], 'p' => 'email']]
     ]);
-    return new Response(200, "Email verify success");
+    ResponseHelper::success("Email verification successfully");
   }
 
-  function resendVerify():Response
+  function resendVerify():never
   {
+    RequestHelper::checkAllowedBody(['email'], 'session');
     $body = $_SESSION;
-    $this->checkbody($body, ['email']);
 
     $result = Query::select([
       'table' => 'users',
@@ -81,10 +61,7 @@ class EmailVerify
     ])->get();
 
     if ($result === null)
-      throw new ApiException(400, [
-        'message' => 'User not found',
-        'error' => 'WRONG_EMAIL'
-      ]);
+      ResponseHelper::invalidRequest("Missiong user");
 
     $token = Users::uuid();
     $expired_time = date('Y-m-d H:i:s', strtotime("+3 minutes"));
@@ -100,6 +77,6 @@ class EmailVerify
       'on_duplicate' => ['token' => $token, 'expired_at' => $expired_time]
     ]);
     SendMail::send($body['email'], $token, 'verify');
-    return new Response(200, 'Resend email verification success');
+    ResponseHelper::success("Resend email verification successfully");
   }
 }

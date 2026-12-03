@@ -2,12 +2,17 @@
 
 use Throwable;
 use http\ApiException;
+use http\Exception;
 use http\Http;
 use http\ServerCheck;
+use posts\Comments;
+use posts\Likes;
+use posts\Posts;
 use users\PasswordReset;
 use users\Users;
 use users\Auth;
 use email\EmailVerify;
+use http\ResponseHelper;
 
 readonly class enpoint
 {
@@ -39,7 +44,23 @@ const ENPOINT = [
   new enpoint("/api/v1/email-verification/resend", enpoint::POST, false, EmailVerify::class, "resendVerify"),
   new enpoint("/api/v1/email-verification", enpoint::POST, false, EmailVerify::class, "emailVerify"),
 
-  new enpoint("/api/v1/{path}/{id}", enpoint::POST, false, Users::class, "hello"),
+  new enpoint("/api/v1/users/me", enpoint::GET, true, Users::class, "getPrivateData"),
+  new enpoint("/api/v1/users/me", enpoint::PATCH, true, Users::class, "modifyMyData"),
+  new enpoint("/api/v1/users/me/password", enpoint::PATCH, true, Users::class, "changeMyPassword"),
+  new enpoint("/api/v1/users/me", enpoint::DELETE, true, Users::class, "deleteUser"),
+  new enpoint("/api/v1/users/posts", enpoint::GET, true, Users::class, "getMyPost"),
+  new enpoint("/api/v1/users/{user}", enpoint::GET, false, Users::class, "getPublicData"),
+
+  new enpoint("/api/v1/posts", enpoint::POST, true, Posts::class, "addPost"),
+  new enpoint("/api/v1/posts", enpoint::GET, false, Posts::class, "getPosts"),
+  new enpoint("/api/v1/posts/{postId}", enpoint::GET, false, Posts::class, "getPosts"),
+  new enpoint("/api/v1/posts/{postId}", enpoint::DELETE, true, Posts::class, "delPost"),
+  new enpoint("/api/v1/posts/{postId}/likes", enpoint::POST, true, Likes::class, "like"),
+  new enpoint("/api/v1/posts/{postId}/likes", enpoint::DELETE, true, Likes::class, "dislike"),
+
+  new enpoint("/api/v1/posts/{postId}/comments", enpoint::GET, false, Comments::class, "getComments"),
+  new enpoint("/api/v1/posts/{postId}/comments", enpoint::POST, true, Comments::class, "addComment"),
+  new enpoint("/api/v1/posts/{postId}/comments/{commentId}", enpoint::DELETE, true, Comments::class, "delComment"),
 ];
 
 class Router
@@ -53,29 +74,11 @@ class Router
       $enpoint = self::matchesEnpoint($path);
       $instance = new ($enpoint->classCallback)();
       $method = $enpoint->functionCAllback;
-      $result = $instance->{$method}($path);
-      Http::res($result->code)
-        ->success(true)
-        ->message($result->message)
-        ->data($result->data)
-        ->send();
+      $instance->{$method}($path);
     
-    }catch(ApiException $e)
-    {
-      Http::res($e->errorCode)
-        ->success(false)
-        ->error($e->errorBody)
-        ->send();
     }catch(Throwable $e)
     {
-      Http::res(500)
-        ->success(false)
-        ->error([
-          'message' => $e->getMessage(),
-          'error_file' => basename($e->getFile()),
-          'error_line' => $e->getLine()
-        ])
-        ->send();
+      ResponseHelper::serverError($e->getMessage().basename($e->getFile()).(string)$e->getLine());
     }
   }
 
@@ -90,17 +93,11 @@ class Router
       if (self::matches($path, $enpoint->path) && $enpoint->method === $method)
       {
         if ($enpoint->usePermission === true && !isset($_SESSION['user_id']))
-          throw new ApiException(401, [
-            "message" => "Invalid request.",
-            'error' => 'UNAUTHORIZED'
-          ]);
+          ResponseHelper::notAuthentication("Invalid request");
         return $enpoint;
       }
     }
-    throw new ApiException(404, [
-      'message' => 'Enpoint not found.',
-      'error' => 'WRONG_API_ENPOINT'
-    ]);
+    ResponseHelper::notfound("Missing enpoint");
   }
 
   /**

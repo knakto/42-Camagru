@@ -3,30 +3,16 @@
 use Exception;
 use database\Query;
 use email\SendMail;
-use http\ApiException;
-use http\Response;
-use http\JsonBody;
+use http\RequestHelper;
+use http\ResponseHelper;
 use users\Users;
 
 class Auth
 {
-  //@param array $require
-  //@param array $body
-  function checkbody(array $body, array $require):void
+  function login():never
   {
-    foreach ($require as $key => $keymap){
-      if (!isset($body[$keymap]))
-        throw new ApiException(400, [
-          'message' => 'Bad request',
-          'error' => "NULL_ARGUMENT"
-        ]);
-    }
-  }
-
-  function login():Response
-  {
-    $body = JsonBody::get();
-    $this->checkbody($body, ["email", 'password']);
+    RequestHelper::checkAllowedBody(['email', 'password']);
+    $body = RequestHelper::getJsonBody();
 
     $result = Query::select([
       'table' => 'users',
@@ -35,22 +21,13 @@ class Auth
     ])->get();
 
     if ($result === null)
-      throw new ApiException(400, [
-        "message" => 'Invalid email',
-        'error' => 'EMAIL_NOT_FOUND'
-      ]);
+      ResponseHelper::invalidRequest("Invalid email");
 
     if (!password_verify($body['password'], $result['password']))
-      throw new ApiException(400, [
-        "message" => 'Invalid request',
-        'error' => 'WRONG_EMAIL_OR_PASSWORD'
-      ]);
+      ResponseHelper::invalidRequest("Wrong email or password");
 
     if ($result['status'] === 'pending')
-      throw new ApiException(403, [
-        "message" => "Please verify your email before logging in",
-        'error' => 'EMAIL_NOT_VERIFIED'
-      ]);
+      ResponseHelper::forbidden("Email not verify");
 
     $result = Query::select([
       'table' => 'users',
@@ -60,13 +37,13 @@ class Auth
 
     $_SESSION['user_id'] = $result['user_id'];
     $_SESSION['email'] = $result['user_id'];
-    return new Response(200, "Login success.", $result);
+    ResponseHelper::success("Login success", $result);
   }
 
-  function register():Response
+  function register():never
   {
-    $body = JsonBody::get();
-    $this->checkbody($body, ["email", 'password', 'username']);
+    RequestHelper::checkAllowedBody(['email', 'password', 'username']);
+    $body = RequestHelper::getJsonBody();
     $token = Users::uuid();
     $id = Users::uuid();
 
@@ -102,7 +79,7 @@ class Auth
       ]);
 
       SendMail::send($body['email'], $token);
-      return new Response(201, "Create user success");
+      ResponseHelper::created("Create user successfully");
 
     }catch(Exception $e) {
       $mysqlErrorCode = $e->errorInfo[1] ?? null;
@@ -110,23 +87,15 @@ class Auth
 
       if ($mysqlErrorCode === 1062) {
         if (str_contains($mysqlErrorMessage, 'email'))
-          throw new ApiException(409, [
-            'message' => 'Email already exists',
-            'error' => "DATA_CONFLICT",
-            'conflict' => 'email'
-          ]);
+          ResponseHelper::conflict("Email already exists");
         if (str_contains($mysqlErrorMessage, 'username'))
-          throw new ApiException(409, [
-            'message' => 'Username already exists',
-            'error' => "DATA_CONFLICT",
-            'conflict' => 'username'
-          ]);
+          ResponseHelper::conflict("Username already exists");
       }
       throw $e;
     }
   }
 
-  function logout():Response
+  function logout():never
   {
     $_SESSION = [];
 
@@ -145,6 +114,6 @@ class Auth
     }
 
     session_destroy();
-    return new Response(204);
+    ResponseHelper::deleted();
   }
 }

@@ -14,7 +14,7 @@ class SendMail
     $this->verifyUrl = $server;
   }
 
-  static function send(string $receiver, string $token, string $type = 'verify'):void
+  public static function send(string $receiver, string $token, string $type = 'verify'):void
   {
     $mail = new SendMail();
     if ($type === 'verify')

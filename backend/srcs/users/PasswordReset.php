@@ -2,45 +2,28 @@
 
 use database\Query;
 use email\SendMail;
-use http\Response;
-use http\ApiException;
-use http\JsonBody;
 use users\Users;
+use http\ResponseHelper;
+use http\RequestHelper;
 
 class PasswordReset
 {
-  //@param array $require
-  //@param array $body
-  function checkbody(array $body, array $require):void
+  function resetPassword():never
   {
-    foreach ($require as $key => $keymap){
-      if (!isset($body[$keymap]))
-        throw new ApiException(400, [
-          'message' => 'Bad request',
-          'error' => "NULL_ARGUMENT"
-        ]);
-    }
-  }
-
-  function resetPassword():Response
-  {
-    $body = JsonBody::get();
-    $this->checkbody($body, ['token', 'password']);
+    RequestHelper::checkAllowedBody(['token', 'password']);
+    $body = RequestHelper::getJsonBody();
     $time = date('Y-m-d H:i:s');
 
-    $result = Query::select([
+    $findAll = Query::select([
       'table' => 'verify',
       'fields' => ['user_id'],
       'where' => ['token = :t and verify_type = :p' => [ 't' => $body['token'], 'p' => 'password' ]]
     ])->get();
 
-    if ($result === null)
-      throw new ApiException(400, [
-        'message' => 'Invalid token',
-        'error' => 'WRONG_TOKEN'
-      ]);
+    if ($findAll === null)
+      ResponseHelper::invalidRequest("Invalid token");
 
-    $result = Query::select([
+    $findWithDate = Query::select([
       'table' => 'verify',
       'fields' => ['user_id'],
       'where' => ['token = :t and verify_type = :p and expired_at > :time' => [
@@ -50,29 +33,26 @@ class PasswordReset
       ]]
     ])->get();
 
-    if ($result === null)
-      throw new ApiException(410, [
-        'message' => 'Token expired',
-        'error' => 'TOKEN_EXPIRED'
-      ]);
+    if ($findWithDate === null)
+      ResponseHelper::gone("Token expired");
 
     Query::update([
       'table' => 'users',
       'set' => ['password' => password_hash($body['password'], PASSWORD_DEFAULT)],
-      'where' => ['user_id = :u' => ['u' => $result['user_id']]]
+      'where' => ['user_id = :u' => ['u' => $findWithDate['user_id']]]
     ]);
 
     Query::delete([
       'table' => 'verify',
-      'where' => ['user_id = :u and verify_type = :p' => ['u' => $result['user_id'], 'p' => 'password']]
+      'where' => ['user_id = :u and verify_type = :p' => ['u' => $findWithDate['user_id'], 'p' => 'password']]
     ]);
-    return new Response(200, "Reset password success");
+    ResponseHelper::success("Reset password successfully");
   }
 
-  function resendReset():Response
+  function resendReset():never
   {
-    $body = JsonBody::get();
-    $this->checkbody($body, ['email']);
+    RequestHelper::checkAllowedBody(['email']);
+    $body = RequestHelper::getJsonBody();
 
     $result = Query::select([
       'table' => 'users',
@@ -81,10 +61,7 @@ class PasswordReset
     ])->get();
 
     if ($result === null)
-      throw new ApiException(400, [
-        'message' => 'User not found',
-        'error' => 'WRONG_EMAIL'
-      ]);
+      ResponseHelper::invalidRequest("Missing user");
 
     $token = Users::uuid();
     $expired_time = date('Y-m-d H:i:s', strtotime("+3 minutes"));
@@ -100,43 +77,6 @@ class PasswordReset
       'on_duplicate' => ['token' => $token, 'expired_at' => $expired_time]
     ]);
     SendMail::send($body['email'], $token, 'reset');
-    return new Response(200, 'Resend reset password success');
-  }
-
-  function resetValidCheck():Response
-  {
-    $body = $_GET;
-    $this->checkbody($body, ['token']);
-    $time = date('Y-m-d H:i:s');
-
-    $result = Query::select([
-      'table' => 'verify',
-      'fields' => ['user_id'],
-      'where' => ['token = :t and verify_type = :p' => [ 't' => $body['token'], 'p' => 'password' ]]
-    ])->get();
-
-    if ($result === null)
-      throw new ApiException(400, [
-        'message' => 'Invalid token',
-        'error' => 'WRONG_TOKEN'
-      ]);
-
-    $result = Query::select([
-      'table' => 'verify',
-      'fields' => ['user_id'],
-      'where' => ['token = :t and verify_type = :p and expired_at > :time' => [
-        't' => $body['token'],
-        'p' => 'password',
-        'time' => $time
-      ]]
-    ])->get();
-
-    if ($result === null)
-      throw new ApiException(410, [
-        'message' => 'Token expired',
-        'error' => 'TOKEN_EXPIRED'
-      ]);
-
-    return new Response(200, "Valid token");
+    ResponseHelper::success("Resend reset password successfully");
   }
 }

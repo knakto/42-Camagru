@@ -1,4 +1,4 @@
-<? declare(strict_types=1); namespace database;
+<?php declare(strict_types=1); namespace database;
 
 use Exception;
 use database\Database;
@@ -11,6 +11,7 @@ class Query {
   private string  $statement;
   private array   $paramiters;
   private array|null $result;
+  private array $results = [];
 
   private const SELECT = "SELECT";
   private const INSERT = "INSERT";
@@ -35,11 +36,8 @@ class Query {
       $stmt->execute($this->paramiters);
     else
       $stmt->execute();
-    $this->result = $stmt->fetchAll();
-    if (!empty($this->result))
-      $this->result = array_first($this->result);
-    else
-      $this->result = null;
+    $this->results = $stmt->fetchAll();
+    $this->result = $this->results[0] ?? null;
   }
 
   /**
@@ -98,20 +96,19 @@ class Query {
     }
 
     if (isset($query["join"]))
-    {
-      if (count($query["join"]) != 1)
-        throw new Exception("Select only one table, Try use join.");
-      if (!is_string(array_key_first($query["join"])))
-        throw new Exception("Select join table must have tablename and condition.");
+      foreach($query['join'] as $joinTable => $joinOn)
+        $join .= " JOIN `$joinTable` ON $joinOn ";
 
-      $join = "JOIN `".array_key_first($query["join"])."` ON ".array_first($query["join"]);
-    }
+    $extra = "";
+
+    if (isset($query['extra']))
+      $extra = $query['extra'];
 
     /* echo "$table\n"; */
     /* echo "$fields\n"; */
     /* echo "$join\n"; */
     /* echo "$where\n"; */
-    return self::SELECT." $fields FROM $table $join WHERE $where;";
+    return self::SELECT." $fields FROM $table $join WHERE $where $extra;";
   }
 
   /**
@@ -221,16 +218,20 @@ class Query {
     }
 
     $last_set = array_key_last($query["set"]);
+    $i = 0;
     foreach($query["set"] as $key => $value)
     {
       if (!is_string($key))
-        throw new Exception("Insert must use string to set fields.");
-      if (!is_string($value))
-        $set = "$set `$key` = $value";
-      else
-        $set = "$set `$key` = '$value'";
+        throw new Exception("Update must use string field names.");
+
+      // Always bind values. Never interpolate user-provided data into SQL.
+      $placeholder = "__set_$i";
+      $set .= "`$key` = :$placeholder";
+      $this->paramiters[$placeholder] = $value;
+      $i++;
+
       if ($key != $last_set)
-        $set = "$set, ";
+        $set .= ", ";
     }
     /* echo "$table\n"; */
     /* echo "$where\n"; */
@@ -270,7 +271,7 @@ class Query {
     /* echo "$table\n"; */
     /* echo "$where\n"; */
     /* print_r($this->paramiters); */
-    return self::DELETE." FROM `$table` WHERE $where;";
+    return self::DELETE." FROM `$table` WHERE $where";
   }
 
   /**
@@ -349,7 +350,14 @@ class Query {
     return new Query(self::DELETE, $query);
   }
 
+  // Returns the first row (the original Query behaviour).
   public function get(): array|null{
     return $this->result;
   }
+
+  // Returns every fetched row; useful for feeds and collections.
+  public function getAll(): array{
+    return $this->results;
+  }
 }
+
