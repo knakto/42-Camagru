@@ -7,8 +7,7 @@ CREATE TABLE `users`(
   `password`          VARCHAR(255)              NOT NULL,
   `status`            ENUM("active", "pending") NOT NULL DEFAULT "pending",
   `created_at`        TIMESTAMP                 NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  `updated_at`        TIMESTAMP                 NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-  `profile_image`     VARCHAR(255)              NOT NULL
+  `updated_at`        TIMESTAMP                 NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
 );
 
 DROP TABLE IF EXISTS `verify`;
@@ -39,9 +38,8 @@ CREATE TABLE `settings`(
 
 DROP TABLE IF EXISTS `posts`;
 CREATE TABLE `posts`(
-  `post_id`       INT           NOT NULL AUTO_INCREMENT UNIQUE,
-  `user_id`       CHAR(36)      NOT NULL UNIQUE,
-  `caption`       TEXT          DEFAULT NULL,
+  `post_id`       INT           NOT NULL AUTO_INCREMENT PRIMARY KEY,
+  `user_id`       CHAR(36)      NOT NULL,
   `picture_path`  VARCHAR(255)  UNIQUE,
   `created_at`    TIMESTAMP     NOT NULL DEFAULT CURRENT_TIMESTAMP,
   `updated_at`    TIMESTAMP     NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
@@ -71,10 +69,12 @@ CREATE TABLE `likes`(
 
 DROP TABLE IF EXISTS `comments`;
 CREATE TABLE `comments`(
-  `post_id`      INT           NOT NULL UNIQUE,
-  `user_id`      CHAR(36)      NOT NULL UNIQUE,
+  `comment_id`   INT           NOT NULL AUTO_INCREMENT UNIQUE,
+  `post_id`      INT           NOT NULL,
+  `user_id`      CHAR(36)      NOT NULL,
   `comment`      TEXT          NOT NULL,
-  PRIMARY KEY (`post_id`, `user_id`),
+  `created_at`    TIMESTAMP     NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`post_id`, `user_id`, `comment_id`),
 
   CONSTRAINT `fk_comments_user`
         FOREIGN KEY (`user_id`)

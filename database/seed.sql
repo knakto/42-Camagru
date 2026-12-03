@@ -20,7 +20,7 @@ FROM seq;
 
 -- Insert parent table
 INSERT INTO users (
-    user_id, username, fullname, email, password, status, profile_image
+    user_id, username, fullname, email, password, status
 )
 SELECT
     user_id,
@@ -28,8 +28,7 @@ SELECT
     username,
     email,
     '$2y$12$6MYOf1q.lhghqfQum85i0egY9iDeTHHtlXTKvzlOQpHFKkWhgFpCu',
-    'active',
-    '/profile'
+    'active'
 FROM seed_users;
 
 -- Insert child table
