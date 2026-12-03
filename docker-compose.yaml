@@ -47,6 +47,8 @@ services:
     image: backgru
     container_name: backgru
     env_file: .env
+    volumes:
+      - user_data:/var/www/html/uploads:rw
     networks:
       - camagru
     depends_on:
@@ -91,4 +93,7 @@ networks:
 
 volumes:
   db_data:
+    name: db_data
+  user_data:
+    name: user_data
 
