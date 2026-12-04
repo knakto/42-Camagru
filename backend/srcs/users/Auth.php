@@ -56,7 +56,6 @@ class Auth
           'username' => $body['username'],
           'fullname' => $body['username'],
           'email' => $body['email'],
-          'profile_image' => '/profile',
           'password' => password_hash($body['password'], PASSWORD_DEFAULT),
         ]
       ]);

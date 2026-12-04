@@ -25,9 +25,12 @@ class RequestHelper
     else if ($type === 'session')
       $body = $_SESSION;
 
-    $unknow = array_diff(array_keys($body), $allowed);
-    if ($unknow !== [])
+    $unknown = array_diff(array_keys($body), $allowed);
+    $missing = array_diff($allowed, array_keys($body));
+    if ($unknown !== [])
       ResponseHelper::invalidRequest("Unknow fields");
+    if ($missing !== [])
+      ResponseHelper::invalidRequest("Missing required fields");
     return true;
   }
 

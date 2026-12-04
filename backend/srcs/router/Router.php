@@ -1,10 +1,6 @@
 <?php declare(strict_types=1); namespace router;
 
 use Throwable;
-use http\ApiException;
-use http\Exception;
-use http\Http;
-use http\ServerCheck;
 use posts\Comments;
 use posts\Likes;
 use posts\Posts;
@@ -30,9 +26,6 @@ readonly class enpoint
 }
 
 const ENPOINT = [
-  new enpoint("/api/v1/health", enpoint::GET, false, ServerCheck::class, "health"),
-  new enpoint("/api/v1/is-auth", enpoint::GET, true, ServerCheck::class, "isAuth"),
-
   new enpoint("/api/v1/auth/login", enpoint::POST, false, Auth::class, "login"),
   new enpoint("/api/v1/auth", enpoint::POST, false, Auth::class, "register"),
   new enpoint("/api/v1/auth", enpoint::DELETE, true, Auth::class, "logout"),

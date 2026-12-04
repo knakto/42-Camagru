@@ -1,373 +1,90 @@
-openapi: 3.1.0
-
+openapi: 3.0.3
 info:
-  title: User Authentication & Social Posts API
-  description: >
-    API for user authentication, registration, email verification, password recovery,
-    profile management, and posts/likes/comments.
+  title: Camagru API
+  description: >-
+    OpenAPI description of the PHP backend routes. Authentication is maintained
+    with the server-side PHP session cookie.
   version: 1.0.0
-
 servers:
-  - url: http://localhost:8443/api/v1
+  - url: http://localhost:8443
     description: Local development server
-
 tags:
   - name: Auth
-    description: Registration, login, and session termination
-  - name: Verification
-    description: Email address verification workflows
-  - name: Forgotpassword
-    description: Password reset initiation and confirmation
-  - name: User
-    description: Current user profile, credentials, and public user lookups
+  - name: Email verification
+  - name: Password reset
+  - name: Users
   - name: Posts
-    description: Posts feed, CRUD, likes, and comments
-
-components:
-  securitySchemes:
-    bearerAuth:
-      type: http
-      scheme: bearer
-      bearerFormat: JWT
-      description: Access token passed in the Authorization header (`Bearer <token>`).
-
-  responses:
-    BadRequest:
-      description: Malformed request syntax or invalid input parameters
-      content:
-        application/json:
-          schema:
-            $ref: "#/components/schemas/ErrorResponse"
-    Unauthorized:
-      description: Missing, expired, or invalid authentication credentials
-      content:
-        application/json:
-          schema:
-            $ref: "#/components/schemas/ErrorResponse"
-    Forbidden:
-      description: Authenticated user lacks permission to access or modify this resource
-      content:
-        application/json:
-          schema:
-            $ref: "#/components/schemas/ErrorResponse"
-    NotFound:
-      description: Requested resource does not exist
-      content:
-        application/json:
-          schema:
-            $ref: "#/components/schemas/ErrorResponse"
-    Conflict:
-      description: Resource already exists or conflicts with current state (e.g., duplicate email/username)
-      content:
-        application/json:
-          schema:
-            $ref: "#/components/schemas/ErrorResponse"
-    TooManyRequests:
-      description: Rate limit exceeded
-      content:
-        application/json:
-          schema:
-            $ref: "#/components/schemas/ErrorResponse"
-
-  schemas:
-    ErrorResponse:
-      type: object
-      required: [code, message]
-      properties:
-        code:
-          type: string
-          example: INVALID_CREDENTIALS
-        message:
-          type: string
-          example: Invalid email or password.
-        details:
-          type: array
-          items:
-            type: object
-            properties:
-              field:
-                type: string
-                example: email
-              issue:
-                type: string
-                example: Must be a valid email address
-
-    AuthTokens:
-      type: object
-      required: [accessToken, tokenType, expiresIn]
-      properties:
-        accessToken:
-          type: string
-          example: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...
-        refreshToken:
-          type: string
-          description: Optional if delivered via HttpOnly cookie
-          example: dGhpcy1pcy1hLXJlZnJlc2gtdG9rZW4=
-        tokenType:
-          type: string
-          example: Bearer
-        expiresIn:
-          type: integer
-          description: Access token lifetime in seconds
-          example: 900
-
-    UserPublic:
-      type: object
-      required: [id, username, displayName, createdAt]
-      properties:
-        id:
-          type: string
-          format: uuid
-          example: 550e8400-e29b-41d4-a716-446655440000
-        username:
-          type: string
-          pattern: "^[a-zA-Z0-9_]{3,30}$"
-          example: kun_dev
-        displayName:
-          type: string
-          example: Kun
-        bio:
-          type: ["string", "null"]
-          maxLength: 280
-          example: Linux & Neovim tinkerer
-        avatarUrl:
-          type: ["string", "null"]
-          format: uri
-          example: https://example.com/avatars/kun.png
-        createdAt:
-          type: string
-          format: date-time
-          example: 2026-01-15T10:30:00Z
-
-    UserPrivate:
-      allOf:
-        - $ref: "#/components/schemas/UserPublic"
-        - type: object
-          required: [email, emailVerified, updatedAt]
-          properties:
-            email:
-              type: string
-              format: email
-              example: kun@example.com
-            emailVerified:
-              type: boolean
-              example: true
-            updatedAt:
-              type: string
-              format: date-time
-              example: 2026-02-01T08:15:00Z
-
-    Post:
-      type: object
-      required: [id, author, content, likesCount, commentsCount, createdAt]
-      properties:
-        id:
-          type: string
-          format: uuid
-          example: 9b1deb4d-3b7d-4bad-9bdd-2b0d7b3dcb6d
-        author:
-          $ref: "#/components/schemas/UserPublic"
-        content:
-          type: string
-          minLength: 1
-          maxLength: 2000
-          example: Finally got Hyprland + Neovim configured cleanly.
-        likesCount:
-          type: integer
-          minimum: 0
-          example: 14
-        likedByMe:
-          type: boolean
-          description: Present when request is authenticated
-          example: false
-        commentsCount:
-          type: integer
-          minimum: 0
-          example: 3
-        createdAt:
-          type: string
-          format: date-time
-          example: 2026-03-10T14:20:00Z
-        updatedAt:
-          type: ["string", "null"]
-          format: date-time
-          example: null
-
-    Comment:
-      type: object
-      required: [id, postId, author, content, createdAt]
-      properties:
-        id:
-          type: string
-          format: uuid
-          example: 1b9d6bcd-bbfd-4b2d-9b5d-ab8dfbbd4bed
-        postId:
-          type: string
-          format: uuid
-          example: 9b1deb4d-3b7d-4bad-9bdd-2b0d7b3dcb6d
-        author:
-          $ref: "#/components/schemas/UserPublic"
-        content:
-          type: string
-          minLength: 1
-          maxLength: 1000
-          example: Nice setup!
-        createdAt:
-          type: string
-          format: date-time
-          example: 2026-03-10T15:00:00Z
-
-    PaginationMeta:
-      type: object
-      required: [page, limit, totalItems, totalPages]
-      properties:
-        page:
-          type: integer
-          minimum: 1
-          example: 1
-        limit:
-          type: integer
-          minimum: 1
-          maximum: 100
-          example: 20
-        totalItems:
-          type: integer
-          minimum: 0
-          example: 85
-        totalPages:
-          type: integer
-          minimum: 0
-          example: 5
-
+  - name: Likes
+  - name: Comments
 paths:
-  /auth:
+  /api/v1/auth:
     post:
-      summary: Register new user
-      description: Creates a new user account and triggers a verification email.
-      tags:
-        - Auth
+      tags: [Auth]
+      summary: Register an account
       requestBody:
         required: true
         content:
           application/json:
             schema:
               type: object
-              required: [username, email, password]
+              required: [email, password, username]
+              additionalProperties: false
               properties:
-                username:
-                  type: string
-                  pattern: "^[a-zA-Z0-9_]{3,30}$"
-                  example: kun_dev
-                displayName:
-                  type: string
-                  maxLength: 80
-                  example: Kun
-                email:
-                  type: string
-                  format: email
-                  example: kun@example.com
-                password:
-                  type: string
-                  format: password
-                  minLength: 8
-                  maxLength: 128
-                  example: StrongPass!23
+                email: { type: string, format: email }
+                password: { type: string, format: password }
+                username: { type: string }
       responses:
-        "201":
-          description: User registered; verification email sent
+        '201':
+          description: Account created and verification email sent
           content:
             application/json:
-              schema:
-                type: object
-                required: [message, user]
-                properties:
-                  message:
-                    type: string
-                    example: Registration successful. Please verify your email.
-                  user:
-                    $ref: "#/components/schemas/UserPrivate"
-        "400":
-          $ref: "#/components/responses/BadRequest"
-        "409":
-          $ref: "#/components/responses/Conflict"
-        "429":
-          $ref: "#/components/responses/TooManyRequests"
-
+              schema: { $ref: '#/components/schemas/Envelope' }
+        '400': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+        '500': { $ref: '#/components/responses/Error' }
     delete:
-      summary: Log out current session
-      description: Revokes the active session or refresh token.
-      tags:
-        - Auth
-      security:
-        - bearerAuth: []
-      requestBody:
-        required: false
-        content:
-          application/json:
-            schema:
-              type: object
-              properties:
-                refreshToken:
-                  type: string
-                  description: Required if not sent via HttpOnly cookie
+      tags: [Auth]
+      summary: Log out and destroy the current session
+      security: [{ sessionCookie: [] }]
       responses:
-        "204":
-          description: Logged out successfully
-        "401":
-          $ref: "#/components/responses/Unauthorized"
-
-  /auth/login:
+        '204': { description: Session ended; response has no body }
+        '401': { $ref: '#/components/responses/Error' }
+  /api/v1/auth/login:
     post:
-      summary: Log in with credentials
-      description: Authenticates user via email/username and password and returns tokens.
-      tags:
-        - Auth
+      tags: [Auth]
+      summary: Log in with email and password
       requestBody:
         required: true
         content:
           application/json:
             schema:
               type: object
-              required: [password]
+              required: [email, password]
+              additionalProperties: false
               properties:
-                email:
-                  type: string
-                  format: email
-                  example: kun@example.com
-                username:
-                  type: string
-                  example: kun_dev
-                password:
-                  type: string
-                  format: password
-                  example: StrongPass!23
-              description: Provide either `email` or `username` along with `password`.
+                email: { type: string, format: email }
+                password: { type: string, format: password }
       responses:
-        "200":
-          description: Authenticated successfully
+        '200':
+          description: Login succeeded; session cookie is established
+          headers:
+            Set-Cookie:
+              schema: { type: string }
+              description: PHP session cookie
           content:
             application/json:
               schema:
-                type: object
-                required: [tokens, user]
-                properties:
-                  tokens:
-                    $ref: "#/components/schemas/AuthTokens"
-                  user:
-                    $ref: "#/components/schemas/UserPrivate"
-        "400":
-          $ref: "#/components/responses/BadRequest"
-        "401":
-          $ref: "#/components/responses/Unauthorized"
-        "429":
-          $ref: "#/components/responses/TooManyRequests"
-
-  /email-verification:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/User' }
+        '400': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+  /api/v1/email-verification:
     post:
-      summary: Verify email address
-      description: Confirms a user's email address using the verification token from email.
-      tags:
-        - Verification
+      tags: [Email verification]
+      summary: Verify an email address using its token
       requestBody:
         required: true
         content:
@@ -375,129 +92,56 @@ paths:
             schema:
               type: object
               required: [token]
+              additionalProperties: false
               properties:
-                token:
-                  type: string
-                  example: verif_9f8e7d6c5b4a3210
+                token: { type: string }
       responses:
-        "200":
-          description: Email verified successfully
-          content:
-            application/json:
-              schema:
-                type: object
-                required: [message]
-                properties:
-                  message:
-                    type: string
-                    example: Email verified.
-        "400":
-          $ref: "#/components/responses/BadRequest"
-
-  /email-verification/resend:
+        '200': { $ref: '#/components/responses/Success' }
+        '400': { $ref: '#/components/responses/Error' }
+        '410': { $ref: '#/components/responses/Error' }
+  /api/v1/email-verification/resend:
     post:
-      summary: Resend email verification
-      description: Sends a new verification link to the specified email address.
-      tags:
-        - Verification
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              required: [email]
-              properties:
-                email:
-                  type: string
-                  format: email
-                  example: kun@example.com
+      tags: [Email verification]
+      summary: Resend the verification email for the session email
+      description: Handler reads email from the PHP session; it does not read a JSON body.
       responses:
-        "202":
-          description: Verification email queued if account exists and is unverified
-          content:
-            application/json:
-              schema:
-                type: object
-                required: [message]
-                properties:
-                  message:
-                    type: string
-                    example: If the account is eligible, a verification email has been sent.
-        "429":
-          $ref: "#/components/responses/TooManyRequests"
-
-  /password-reset:
+        '200': { $ref: '#/components/responses/Success' }
+        '400': { $ref: '#/components/responses/Error' }
+  /api/v1/password-reset:
     get:
-      summary: Validate password reset token
-      description: Checks whether a password reset token is valid and unexpired before rendering the reset form.
-      tags:
-        - Forgotpassword
+      tags: [Password reset]
+      summary: Check reset token
+      description: The route exists, but the current handler does not implement resetValidCheck and will fail at runtime.
       parameters:
         - name: token
           in: query
           required: true
-          schema:
-            type: string
-          description: Password reset token from email link
+          schema: { type: string }
       responses:
-        "200":
-          description: Token is valid
-          content:
-            application/json:
-              schema:
-                type: object
-                required: [valid]
-                properties:
-                  valid:
-                    type: boolean
-                    example: true
-        "400":
-          $ref: "#/components/responses/BadRequest"
-
+        '200': { description: No successful response is currently implemented }
+        '500': { $ref: '#/components/responses/Error' }
     post:
-      summary: Reset password using token
-      description: Sets a new password using a valid reset token.
-      tags:
-        - Forgotpassword
+      tags: [Password reset]
+      summary: Set a new password using a reset token
       requestBody:
         required: true
         content:
           application/json:
             schema:
               type: object
-              required: [token, newPassword]
+              required: [token, password]
+              additionalProperties: false
               properties:
-                token:
-                  type: string
-                  example: rst_1a2b3c4d5e6f7890
-                newPassword:
-                  type: string
-                  format: password
-                  minLength: 8
-                  maxLength: 128
-                  example: NewStrongPass!45
+                token: { type: string }
+                password: { type: string, format: password }
       responses:
-        "200":
-          description: Password has been reset
-          content:
-            application/json:
-              schema:
-                type: object
-                required: [message]
-                properties:
-                  message:
-                    type: string
-                    example: Password updated successfully.
-        "400":
-          $ref: "#/components/responses/BadRequest"
-
-  /password-reset/resend:
+        '200': { $ref: '#/components/responses/Success' }
+        '400': { $ref: '#/components/responses/Error' }
+        '410': { $ref: '#/components/responses/Error' }
+  /api/v1/password-reset/resend:
     post:
-      summary: Request or resend password reset email
-      description: Sends a password reset link to the user's email address.
-      tags:
-        - Forgotpassword
+      tags: [Password reset]
+      summary: Send a password reset token to an email address
       requestBody:
         required: true
         content:
@@ -505,518 +149,347 @@ paths:
             schema:
               type: object
               required: [email]
+              additionalProperties: false
               properties:
-                email:
-                  type: string
-                  format: email
-                  example: kun@example.com
+                email: { type: string, format: email }
       responses:
-        "202":
-          description: Reset email sent if account exists
-          content:
-            application/json:
-              schema:
-                type: object
-                required: [message]
-                properties:
-                  message:
-                    type: string
-                    example: If an account matches that email, a reset link has been sent.
-        "429":
-          $ref: "#/components/responses/TooManyRequests"
-
-  /users/me:
+        '200': { $ref: '#/components/responses/Success' }
+        '400': { $ref: '#/components/responses/Error' }
+  /api/v1/users/me:
     get:
-      summary: Get current user profile (including private data)
-      tags:
-        - User
-      security:
-        - bearerAuth: []
+      tags: [Users]
+      summary: Get the current user's private profile
+      security: [{ sessionCookie: [] }]
       responses:
-        "200":
-          description: Current authenticated user profile
+        '200':
+          description: Current user profile
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/UserPrivate"
-        "401":
-          $ref: "#/components/responses/Unauthorized"
-
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/User' }
+        '401': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
     patch:
-      summary: Update current user profile information
-      tags:
-        - User
-      security:
-        - bearerAuth: []
+      tags: [Users]
+      summary: Update the current user's profile
+      security: [{ sessionCookie: [] }]
       requestBody:
         required: true
         content:
           application/json:
             schema:
               type: object
+              minProperties: 1
+              additionalProperties: false
               properties:
-                displayName:
-                  type: string
-                  maxLength: 80
-                  example: Kun Updated
-                bio:
-                  type: ["string", "null"]
-                  maxLength: 280
-                  example: Building tools in Lua & Rust
-                avatarUrl:
-                  type: ["string", "null"]
-                  format: uri
-                  example: https://example.com/avatars/kun-new.png
+                username: { type: string, minLength: 1, maxLength: 255 }
+                fullname: { type: string, minLength: 1, maxLength: 255 }
+                email: { type: string, format: email, maxLength: 255 }
       responses:
-        "200":
-          description: Updated user profile
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/UserPrivate"
-        "400":
-          $ref: "#/components/responses/BadRequest"
-        "401":
-          $ref: "#/components/responses/Unauthorized"
-
+        '200': { $ref: '#/components/responses/Success' }
+        '400': { $ref: '#/components/responses/Error' }
+        '401': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
     delete:
-      summary: Delete current user account
-      description: Permanently deletes or anonymizes the authenticated user's account.
-      tags:
-        - User
-      security:
-        - bearerAuth: []
+      tags: [Users]
+      summary: Delete the current account and its content
+      security: [{ sessionCookie: [] }]
+      responses:
+        '204': { description: Account deleted; response has no body }
+        '401': { $ref: '#/components/responses/Error' }
+  /api/v1/users/me/password:
+    patch:
+      tags: [Users]
+      summary: Change the current user's password
+      security: [{ sessionCookie: [] }]
       requestBody:
-        required: false
+        required: true
         content:
           application/json:
             schema:
               type: object
+              required: [password]
+              additionalProperties: false
               properties:
                 password:
                   type: string
                   format: password
-                  description: Optional re-authentication password confirmation
+                  pattern: '^(?=.*[a-z])(?=.*[A-Z])(?=.*[0-9])[A-Za-z0-9]{8,}$'
+                  description: At least 8 characters with lowercase, uppercase, and digit; alphanumeric characters only.
       responses:
-        "204":
-          description: Account deleted
-        "401":
-          $ref: "#/components/responses/Unauthorized"
-
-  /users/me/password:
-    patch:
-      summary: Change current user password
-      tags:
-        - User
-      security:
-        - bearerAuth: []
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              required: [currentPassword, newPassword]
-              properties:
-                currentPassword:
-                  type: string
-                  format: password
-                  example: OldPass!123
-                newPassword:
-                  type: string
-                  format: password
-                  minLength: 8
-                  maxLength: 128
-                  example: NewPass!456
+        '200': { $ref: '#/components/responses/Success' }
+        '400': { $ref: '#/components/responses/Error' }
+        '401': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+  /api/v1/users/posts:
+    get:
+      tags: [Users]
+      summary: Get the current user's posts
+      security: [{ sessionCookie: [] }]
       responses:
-        "200":
-          description: Password changed successfully
+        '200':
+          description: User's posts
           content:
             application/json:
               schema:
-                type: object
-                required: [message]
-                properties:
-                  message:
-                    type: string
-                    example: Password changed successfully.
-        "400":
-          $ref: "#/components/responses/BadRequest"
-        "401":
-          $ref: "#/components/responses/Unauthorized"
-
-  /users/{username}:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data:
+                        type: object
+                        properties:
+                          posts:
+                            type: array
+                            items: { $ref: '#/components/schemas/Post' }
+        '401': { $ref: '#/components/responses/Error' }
+  /api/v1/users/{user}:
     get:
-      summary: Get public user profile by username
-      description: Returns non-sensitive profile fields only.
-      tags:
-        - User
+      tags: [Users]
+      summary: Get a public profile by username
       parameters:
-        - name: username
-          in: path
-          required: true
-          schema:
-            type: string
-          example: kun_dev
+        - $ref: '#/components/parameters/User'
       responses:
-        "200":
-          description: Public user profile
+        '200':
+          description: Public profile
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/UserPublic"
-        "404":
-          $ref: "#/components/responses/NotFound"
-
-  /users/{username}/posts:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data:
+                        type: object
+                        properties:
+                          fullname: { type: string }
+                          username: { type: string }
+        '400': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+  /api/v1/posts:
     get:
-      summary: Get posts by username
-      description: Returns posts authored by the specified user, sorted newest first.
-      tags:
-        - User
+      tags: [Posts]
+      summary: List posts
       parameters:
-        - name: username
-          in: path
-          required: true
-          schema:
-            type: string
-          example: kun_dev
-        - name: page
-          in: query
-          schema:
-            type: integer
-            minimum: 1
-            default: 1
         - name: limit
           in: query
-          schema:
-            type: integer
-            minimum: 1
-            maximum: 100
-            default: 20
+          schema: { type: integer, minimum: 0, maximum: 100, default: 20 }
+        - name: offset
+          in: query
+          schema: { type: integer, minimum: 0, default: 0 }
       responses:
-        "200":
-          description: Paginated list of user posts
+        '200':
+          description: Newest posts first
           content:
             application/json:
               schema:
-                type: object
-                required: [items, pagination]
-                properties:
-                  items:
-                    type: array
-                    items:
-                      $ref: "#/components/schemas/Post"
-                  pagination:
-                    $ref: "#/components/schemas/PaginationMeta"
-        "404":
-          $ref: "#/components/responses/NotFound"
-
-  /posts:
-    get:
-      summary: Get all posts sorted by creation date
-      description: Returns a paginated feed of posts sorted by `createdAt` descending by default.
-      tags:
-        - Posts
-      parameters:
-        - name: page
-          in: query
-          schema:
-            type: integer
-            minimum: 1
-            default: 1
-        - name: limit
-          in: query
-          schema:
-            type: integer
-            minimum: 1
-            maximum: 100
-            default: 20
-        - name: sort
-          in: query
-          schema:
-            type: string
-            enum: [newest, oldest]
-            default: newest
-      responses:
-        "200":
-          description: Paginated list of posts
-          content:
-            application/json:
-              schema:
-                type: object
-                required: [items, pagination]
-                properties:
-                  items:
-                    type: array
-                    items:
-                      $ref: "#/components/schemas/Post"
-                  pagination:
-                    $ref: "#/components/schemas/PaginationMeta"
-
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data:
+                        type: object
+                        properties:
+                          posts:
+                            type: array
+                            items: { $ref: '#/components/schemas/Post' }
+        '400': { $ref: '#/components/responses/Error' }
     post:
-      summary: Create a new post
-      tags:
-        - Posts
-      security:
-        - bearerAuth: []
+      tags: [Posts]
+      summary: Create an image post
+      description: Upload a single image as multipart form data in the `posts` field. Maximum file size is 5 MiB; JPEG, PNG, GIF, and WebP are accepted.
+      security: [{ sessionCookie: [] }]
       requestBody:
         required: true
         content:
-          application/json:
+          multipart/form-data:
             schema:
               type: object
-              required: [content]
+              required: [posts]
               properties:
-                content:
+                posts:
                   type: string
-                  minLength: 1
-                  maxLength: 2000
-                  example: Shipping the first draft of the API spec today.
+                  format: binary
       responses:
-        "201":
-          description: Post created
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Post"
-        "400":
-          $ref: "#/components/responses/BadRequest"
-        "401":
-          $ref: "#/components/responses/Unauthorized"
-
-  /posts/{postId}:
+        '200': { $ref: '#/components/responses/Success' }
+        '400': { $ref: '#/components/responses/Error' }
+        '401': { $ref: '#/components/responses/Error' }
+        '413': { $ref: '#/components/responses/Error' }
+        '500': { $ref: '#/components/responses/Error' }
+  /api/v1/posts/{postId}:
+    parameters:
+      - $ref: '#/components/parameters/PostId'
     get:
-      summary: Get post by ID
-      tags:
-        - Posts
-      parameters:
-        - name: postId
-          in: path
-          required: true
-          schema:
-            type: string
-            format: uuid
+      tags: [Posts]
+      summary: Get one post
       responses:
-        "200":
+        '200':
           description: Post details
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/Post"
-        "404":
-          $ref: "#/components/responses/NotFound"
-
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data:
+                        type: object
+                        properties:
+                          posts: { $ref: '#/components/schemas/Post' }
+        '400': { $ref: '#/components/responses/Error' }
     delete:
-      summary: Delete own post by ID
-      description: Deletes a post owned by the authenticated user.
-      tags:
-        - Posts
-      security:
-        - bearerAuth: []
-      parameters:
-        - name: postId
-          in: path
-          required: true
-          schema:
-            type: string
-            format: uuid
+      tags: [Posts]
+      summary: Delete a post owned by the current user
+      security: [{ sessionCookie: [] }]
       responses:
-        "204":
-          description: Post deleted
-        "401":
-          $ref: "#/components/responses/Unauthorized"
-        "403":
-          $ref: "#/components/responses/Forbidden"
-        "404":
-          $ref: "#/components/responses/NotFound"
-
-  /posts/{postId}/likes:
+        '204': { description: Post deleted; response has no body }
+        '400': { $ref: '#/components/responses/Error' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+  /api/v1/posts/{postId}/likes:
+    parameters:
+      - $ref: '#/components/parameters/PostId'
     post:
+      tags: [Likes]
       summary: Like a post
-      description: Idempotent like action for the authenticated user on the target post.
-      tags:
-        - Posts
-      security:
-        - bearerAuth: []
-      parameters:
-        - name: postId
-          in: path
-          required: true
-          schema:
-            type: string
-            format: uuid
+      security: [{ sessionCookie: [] }]
       responses:
-        "200":
-          description: Post liked; returns updated like state
-          content:
-            application/json:
-              schema:
-                type: object
-                required: [postId, liked, likesCount]
-                properties:
-                  postId:
-                    type: string
-                    format: uuid
-                  liked:
-                    type: boolean
-                    example: true
-                  likesCount:
-                    type: integer
-                    minimum: 0
-                    example: 15
-        "401":
-          $ref: "#/components/responses/Unauthorized"
-        "404":
-          $ref: "#/components/responses/NotFound"
-
+        '200': { $ref: '#/components/responses/Success' }
+        '400': { $ref: '#/components/responses/Error' }
+        '401': { $ref: '#/components/responses/Error' }
     delete:
-      summary: Unlike a post
-      description: Idempotent unlike action removing the authenticated user's like on the target post.
-      tags:
-        - Posts
-      security:
-        - bearerAuth: []
-      parameters:
-        - name: postId
-          in: path
-          required: true
-          schema:
-            type: string
-            format: uuid
+      tags: [Likes]
+      summary: Remove the current user's like
+      security: [{ sessionCookie: [] }]
       responses:
-        "200":
-          description: Post unliked; returns updated like state
-          content:
-            application/json:
-              schema:
-                type: object
-                required: [postId, liked, likesCount]
-                properties:
-                  postId:
-                    type: string
-                    format: uuid
-                  liked:
-                    type: boolean
-                    example: false
-                  likesCount:
-                    type: integer
-                    minimum: 0
-                    example: 14
-        "401":
-          $ref: "#/components/responses/Unauthorized"
-        "404":
-          $ref: "#/components/responses/NotFound"
-
-  /posts/{postId}/comments:
+        '204': { description: Like removed; response has no body }
+        '400': { $ref: '#/components/responses/Error' }
+        '401': { $ref: '#/components/responses/Error' }
+  /api/v1/posts/{postId}/comments:
+    parameters:
+      - $ref: '#/components/parameters/PostId'
     get:
-      summary: Get comments for a post
-      tags:
-        - Posts
-      parameters:
-        - name: postId
-          in: path
-          required: true
-          schema:
-            type: string
-            format: uuid
-        - name: page
-          in: query
-          schema:
-            type: integer
-            minimum: 1
-            default: 1
-        - name: limit
-          in: query
-          schema:
-            type: integer
-            minimum: 1
-            maximum: 100
-            default: 20
+      tags: [Comments]
+      summary: List comments for a post
       responses:
-        "200":
-          description: Paginated list of comments on the post
+        '200':
+          description: Comments newest first
           content:
             application/json:
               schema:
-                type: object
-                required: [items, pagination]
-                properties:
-                  items:
-                    type: array
-                    items:
-                      $ref: "#/components/schemas/Comment"
-                  pagination:
-                    $ref: "#/components/schemas/PaginationMeta"
-        "404":
-          $ref: "#/components/responses/NotFound"
-
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            comment_id: { type: integer }
+                            comment: { type: string }
+                            user_id: { type: string }
+        '400': { $ref: '#/components/responses/Error' }
     post:
-      summary: Create a comment on a post
-      tags:
-        - Posts
-      security:
-        - bearerAuth: []
-      parameters:
-        - name: postId
-          in: path
-          required: true
-          schema:
-            type: string
-            format: uuid
+      tags: [Comments]
+      summary: Add a comment to a post
+      security: [{ sessionCookie: [] }]
       requestBody:
         required: true
         content:
           application/json:
             schema:
               type: object
-              required: [content]
+              required: [comment]
+              additionalProperties: false
               properties:
-                content:
-                  type: string
-                  minLength: 1
-                  maxLength: 1000
-                  example: Looks solid, clean structure.
+                comment: { type: string }
       responses:
-        "201":
-          description: Comment created
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Comment"
-        "400":
-          $ref: "#/components/responses/BadRequest"
-        "401":
-          $ref: "#/components/responses/Unauthorized"
-        "404":
-          $ref: "#/components/responses/NotFound"
-
-  /posts/{postId}/comments/{commentId}:
+        '201': { $ref: '#/components/responses/Created' }
+        '400': { $ref: '#/components/responses/Error' }
+        '401': { $ref: '#/components/responses/Error' }
+  /api/v1/posts/{postId}/comments/{commentId}:
+    parameters:
+      - $ref: '#/components/parameters/PostId'
+      - name: commentId
+        in: path
+        required: true
+        schema: { type: integer, minimum: 1 }
     delete:
-      summary: Delete own comment by post ID and comment ID
-      tags:
-        - Posts
-      security:
-        - bearerAuth: []
-      parameters:
-        - name: postId
-          in: path
-          required: true
-          schema:
-            type: string
-            format: uuid
-        - name: commentId
-          in: path
-          required: true
-          schema:
-            type: string
-            format: uuid
+      tags: [Comments]
+      summary: Delete the current user's comment
+      security: [{ sessionCookie: [] }]
       responses:
-        "204":
-          description: Comment deleted
-        "401":
-          $ref: "#/components/responses/Unauthorized"
-        "403":
-          $ref: "#/components/responses/Forbidden"
-        "404":
-          $ref: "#/components/responses/NotFound"
+        '204': { description: Comment deleted; response has no body }
+        '400': { $ref: '#/components/responses/Error' }
+        '401': { $ref: '#/components/responses/Error' }
+components:
+  securitySchemes:
+    sessionCookie:
+      type: apiKey
+      in: cookie
+      name: PHPSESSID
+      description: Session cookie issued after login.
+  parameters:
+    PostId:
+      name: postId
+      in: path
+      required: true
+      schema: { type: integer, minimum: 1 }
+    User:
+      name: user
+      in: path
+      required: true
+      schema: { type: string }
+  schemas:
+    Envelope:
+      type: object
+      required: [success, message, data]
+      properties:
+        success: { type: boolean, example: true }
+        message: { type: string }
+        data:
+          nullable: true
+    User:
+      type: object
+      properties:
+        user_id: { type: string }
+        username: { type: string }
+        fullname: { type: string }
+        email: { type: string, format: email }
+        created_at: { type: string, format: date-time }
+    Post:
+      type: object
+      properties:
+        post_id: { type: integer }
+        created_at: { type: string, format: date-time }
+        image: { type: string, description: Stored image path }
+        like: { type: integer, minimum: 0 }
+    ErrorResponse:
+      type: object
+      required: [success, message, error, data]
+      properties:
+        success: { type: boolean, example: false }
+        message: { type: string }
+        error: { type: string }
+        data: { nullable: true, example: null }
+  responses:
+    Success:
+      description: Operation succeeded
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Envelope' }
+    Created:
+      description: Resource created
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Envelope' }
+    Error:
+      description: Request failed
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ErrorResponse' }

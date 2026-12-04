@@ -43,7 +43,7 @@ class Comments
 
     $comments = Query::select([
       'table' => 'comments',
-      'fields' => ['comment', 'user_id'],
+      'fields' => ['comment_id', 'comment', 'user_id'],
       'where' => ['post_id = :id' => ['id' => $post_id]],
       'extra' => "ORDER BY created_at DESC"
     ])->getAll();
