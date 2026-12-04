@@ -70,9 +70,9 @@ services:
     image: docker.swagger.io/swaggerapi/swagger-ui
     container_name: swaggru
     environment:
-      - SWAGGER_JSON=/spec-openapi.json
+      - SWAGGER_JSON=/spec-openapi.yaml
     volumes:
-      - ./backend/spec-openapi.json:/spec-openapi.json:ro
+      - ./backend/spec-openapi.yaml:/spec-openapi.yaml:ro
     networks:
       - camagru
     expose:
