@@ -53,10 +53,10 @@ export default class LoginController
 
     form.addEventListener("submit", async (event) => {
       event.preventDefault();
-      const status = await this.model.login(form);
-      if (status === "success")
+      const response = await this.model.login(form);
+      if (response.success === true)
         services.router.navigate("/home");
-      else if (status === "pending")
+      else if (response.status === 403 && response.success === "pending")
         controllers.email.init();
     });
   }

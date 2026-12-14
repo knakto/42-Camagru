@@ -1,13 +1,42 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="en">
-  <head>
-    <meta charset="UTF-8" />
-    <link rel="icon" type="image/svg+xml" href="/logo.jpg" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Camagru</title>
-  </head>
-  <body>
-    <div id="app"></div>
-    <script type="module" src="/src/main.js"></script>
-  </body>
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="">
+  <title>camagru</title>
+  <link rel="icon" type="image/png" href="/logo.png">
+  <link rel="stylesheet" href="src/App.css">
+  <script type="module" src="src/App.js"></script>
+</head>
+<body>
+  <aside class="w-20 h-screen bg-white fixed top-0 left-0 border-r border-gray-400 z-20">
+    <div class="flex flex-col w-full h-full justify-between p-3">
+      <div class="flex gap-4 flex-col">
+        <div id="logo" class="w-14 h-14 p-2 hover:bg-gray-100 rounded-2xl"> <img src="/logo.png" alt="Home"/> </div>
+        <div id="home" class="w-14 h-14 p-4 hover:bg-gray-100 rounded-2xl"> <img src="/home.svg"/> </div>
+        <div id="new" class="w-14 h-14 p-4 hover:bg-gray-100 rounded-2xl"> <img src="/add.svg"/> </div>
+        <div id="catalog" class="w-14 h-14 p-3 hover:bg-gray-100 rounded-2xl"> <img src="/file.svg"/> </div>
+        <div id="likes" class="w-14 h-14 p-4 hover:bg-gray-100 rounded-2xl"> <img src="/heart.svg"/> </div>
+      </div>
+      <div id="setting" class="w-14 h-14 p-2 hover:bg-gray-100 rounded-2xl"> <img src="/setting.svg"/> </div>
+    </div>
+  </aside>
+  <nav class="w-screen h-20 fixed top-0 left-20 border-b border-gray-400">
+    <div class="fixed top-0 right-0 mx-5 mt-3">
+      <div class="flex flex-row justify-center items-center">
+        <div class="w-14 h-14 p-2 hover:bg-gray-100 rounded-2xl">
+          <div class="w-full h-full rounded-full">
+            <img id="profile-image" src="/user.svg" class="object-cover rounded-full w-full h-full"/>
+          </div>
+        </div>
+        <div class="w-7 h-7 p-2 hover:bg-gray-100 rounded-xl flex justify-center items-center">
+          <img src="/chevron-down.svg">
+        </div>
+      </div>
+    </div>
+  </nav>
+  <main class="flex absolute bg-white top-20 left-20 right-0 bottom-0 overflow-x-auto">
+  </main>
+</body>
 </html>

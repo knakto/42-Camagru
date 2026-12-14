@@ -72,11 +72,11 @@ export default class Api {
     return data;
   }
 
-  async login(formData)
+  async register(formData)
   {
     try{
       const data = Object.fromEntries(formData.entries());
-      return await this.post(`/login`, {
+      return await this.post(`/auth`, {
         header: {
           "Content-Type": "application/json",
             "Accept": "application/json"
@@ -84,26 +84,26 @@ export default class Api {
         body:JSON.stringify(data)
       });
     }catch(e) { throw e; }
+  }
+
+  async login(formData)
+  {
+    try{
+      const data = Object.fromEntries(formData.entries());
+      console.log(data);
+      return await this.post(`/auth/login`, {
+        header: { "Content-Type": "application/json" },
+        body:JSON.stringify(data)
+      });
+    }catch(e) { 
+      return {status: e.status, success:false}
+    }
   }
 
   async resendVerification()
   {
     try{
       await this.post(`/reset-token`);
-    }catch(e) { throw e; }
-  }
-
-  async register(formData)
-  {
-    try{
-      const data = Object.fromEntries(formData.entries());
-      return await this.post(`/register`, {
-        header: {
-          "Content-Type": "application/json",
-            "Accept": "application/json"
-        },
-        body:JSON.stringify(data)
-      });
     }catch(e) { throw e; }
   }
 
