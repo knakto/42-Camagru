@@ -25,6 +25,7 @@ class Api
     this.indexImage = 0;
   }
 
+  //image must be {id: imageId, image: <image url>, owner: username, createAt: date, ANY}
   async getGellary()
   {
     const params = new URLSearchParams({
