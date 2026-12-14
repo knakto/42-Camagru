@@ -175,7 +175,7 @@ class Masonry
     return totalElem;
   }
 
-  async resizeTable()
+  async reloadTable()
   {
     const colNumber = this.calcCol();
     console.log(colNumber);
@@ -228,7 +228,7 @@ class Masonry
           this.loadLock = false;
           return ;
         }
-        await this.resizeTable();
+        await this.reloadTable();
         this.loadLock = false;
       }, DELAY_MS);
     });
