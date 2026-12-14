@@ -216,13 +216,18 @@ class Masonry
     let resizeTimeout;
     const DELAY_MS = 100;
     window.addEventListener('resize', () => {
+      console.log("Lock", this.loadLock);
       clearTimeout(resizeTimeout);
 
       if (this.loadLock) return;
       resizeTimeout = setTimeout(async() => {
         this.loadLock = true;
 
-        if (this.calcCol() - this.table.childElementCount === 0) return ;
+        if (this.calcCol() - this.table.childElementCount === 0)
+        {
+          this.loadLock = false;
+          return ;
+        }
         await this.resizeTable();
         this.loadLock = false;
       }, DELAY_MS);
